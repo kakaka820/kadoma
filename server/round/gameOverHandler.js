@@ -30,6 +30,18 @@ function calculateRankings(nextState) {
 }
 
 /**
+ * 失敗してもログに残して続行する（game_over を必ず送るため）
+ */
+async function safely(label, fn, fallback = null) {
+  try {
+    return await fn();
+  } catch (err) {
+    console.error(`[GameOver] ${label} failed:`, err);
+    return fallback;
+  }
+}
+
+/**
  * ゲーム終了処理
  */
 async function handleGameOver(io, games, rooms, roomId, nextState) {
@@ -46,13 +58,13 @@ async function handleGameOver(io, games, rooms, roomId, nextState) {
   let updatedCurrencies = {};
 
   if (!isFriendBattle) {
-    // 通常戦のみ報酬処理
-    chipResults = await distributeChips(nextState);
-    dailyBonusResults = await processDailyBonuses(nextState);
-    updatedCurrencies = await getUpdatedCurrencies(chipResults);
+    // 通常戦のみ報酬処理（1つ失敗しても残りは続ける）
+    chipResults = await safely('distributeChips', () => distributeChips(nextState));
+    dailyBonusResults = await safely('processDailyBonuses', () => processDailyBonuses(nextState));
+    updatedCurrencies = await safely('getUpdatedCurrencies', () => getUpdatedCurrencies(chipResults), {});
     
     // クエスト進捗を更新
-    await processQuestProgress(nextState, rankings);
+    await safely('processQuestProgress', () => processQuestProgress(nextState, rankings));
     
     // 履歴保存
     saveGameHistory(roomId, nextState, rankings).catch(err => {
