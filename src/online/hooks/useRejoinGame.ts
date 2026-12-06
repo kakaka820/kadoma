@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { Socket } from 'socket.io-client';
+import { clearActiveRoom } from '../utils/activeRoom';
 
 interface UseRejoinGameProps {
   socket: Socket | null;
@@ -55,9 +56,8 @@ export function useRejoinGame({ socket, isConnected, userId }: UseRejoinGameProp
   }, 1500);
     //rejoin_failed を監視
     const handleRejoinFailed = (data: any) => {
-      console.log('[useRejoinGame] rejoin_failed:', data.message);
-      localStorage.removeItem('kadoma_active_room');
-      localStorage.removeItem('kadoma_active_room_status');
+            console.log('[useRejoinGame] rejoin_failed:', data.message);
+      clearActiveRoom();
       // リトライはしない！
     };
 
