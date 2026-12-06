@@ -3,6 +3,7 @@
 
 import { useSocket } from '../../contexts/SocketContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { clearActiveRoom } from '../../utils/activeRoom';
 
 
 interface WaitingRoomProps {
@@ -25,6 +26,7 @@ export function WaitingRoom({ onCancel }: WaitingRoomProps) {
 
 if (response.success) {
         console.log('[WaitingRoom] マッチングキャンセル成功');
+        clearActiveRoom();  // ← 追加：キャンセルしたらキーも消す
         // onCancel コールバックがあれば実行
         if (onCancel) {
           onCancel();
