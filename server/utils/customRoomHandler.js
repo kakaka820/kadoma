@@ -157,6 +157,23 @@ async function handleJoinCustomRoom(socket, io, rooms, games, data, callback) {
       return;
     }
   }
+
+  
+// 先にチップを差し引く
+  const fee = await deductRoomFee(userId, roomId, room.roomConfig.requiredChips);
+  if (!fee.success) {
+    console.error('[CustomRoom] deductRoomFee failed:', fee.error);
+    callback({ success: false, error: 'チップの更新に失敗しました。もう一度お試しください' });
+    return;
+  }
+
+  // 差し引き中に部屋が埋まった・消えた場合は返金して終了
+  if (!rooms.has(roomId) || room.players.length >= 3) {
+    await refundRoomFee(userId, roomId, room.roomConfig.requiredChips);
+    callback({ success: false, error: '部屋が満員になりました' });
+    return;
+  }
+
   
   // プレイヤー追加
   room.players.push({
@@ -168,8 +185,7 @@ async function handleJoinCustomRoom(socket, io, rooms, games, data, callback) {
     buyIn: room.roomConfig.requiredChips
   });
   
-  // チップ差し引き
-  await deductRoomFee(userId, roomId, room.roomConfig.requiredChips);
+
   
   socket.join(roomId);
   socket.roomId = roomId;
