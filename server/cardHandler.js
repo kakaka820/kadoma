@@ -30,7 +30,16 @@ function handlePlayCard(io, games, socket, data, handleRoundEndCallback) {
   }
 
   // 手札からカードを取り出す
-  const card = gameState.hands[playerIndex][cardIndex];
+  const hand = gameState.hands[playerIndex];
+
+  // cardIndex が整数で、手札の範囲内かチェック（不正な値だと card が undefined になる）
+  if (!Number.isInteger(cardIndex) || cardIndex < 0 || cardIndex >= hand.length) {
+    console.error('[Game] Invalid cardIndex:', cardIndex);
+    socket.emit('error', { message: '不正なカードが選択されました' });
+    return;
+  }
+
+  const card = hand[cardIndex];
 
   // サーバー側でJOKER制限チェック
   if (card.rank && card.rank.startsWith('JOKER') && gameState.setTurnIndex === 0) {
