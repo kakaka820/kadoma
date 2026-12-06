@@ -3,7 +3,7 @@
 
 const { MULTI_ROOMS, BOT_WAIT_TIME_MS } = require('../../shared/config');
 const { checkSufficientCurrency } = require('../auth');
-const { deductRoomFee } = require('./currencyHelper');
+const { deductRoomFee, refundRoomFee } = require('./currencyHelper');
 const { createBotPlayer, BOT_STRATEGIES } = require('../bot/botPlayer');
 const { startGame } = require('../gameManager');
 const { findAvailableRoom, createRoom } = require('../../shared/utils/roomUtils');
@@ -47,7 +47,7 @@ async function handleMultiRoomJoin(socket, io, rooms, games, data, callback) {
   console.log(`[MultiRoom] Chip check passed!`);
 
   // 既に参加済みかチェック
-for (const [id, room_] of rooms.entries()) {
+  for (const [id, room_] of rooms.entries()) {
     const alreadyJoined = room_.players.some(p => p.userId === userId);
     if (alreadyJoined) {
       callback({ 
@@ -80,8 +80,9 @@ for (const [id, room_] of rooms.entries()) {
   
   const roomData = targetRoom.room || targetRoom;
   
-  // 満員チェック
+  // 満員チェック（差し引き済みなので、入れない場合は返金する）
   if (roomData.players.length >= 3) {
+    await refundRoomFee(userId, roomId, room.requiredChips);
     callback({ success: false, error: '部屋が満員です' });
     return;
   }
@@ -96,10 +97,6 @@ for (const [id, room_] of rooms.entries()) {
     buyIn: room.requiredChips
   });
 
-  socket.join(actualRoomId);
-
-  // 通貨を差し引く
-  await deductRoomFee(userId, actualRoomId, room.requiredChips);  
   socket.join(actualRoomId);
   socket.roomId = actualRoomId;
   
