@@ -1,7 +1,7 @@
 // server/utils/customRoomHandler.js
 const { supabase } = require('../supabaseClient');
 const { checkSufficientCurrency } = require('../auth');
-const { deductRoomFee } = require('./currencyHelper');
+const { deductRoomFee, refundRoomFee } = require('./currencyHelper');
 const { startGame } = require('../gameManager');
 
 // 部屋ID生成
@@ -41,7 +41,17 @@ async function handleCreateCustomRoom(socket, io, rooms, data, callback) {
   }
   
   // 新しい部屋を作成
-  const roomId = generateRoomId(ante, maxJokerCount, timeLimit);
+   const roomId = generateRoomId(ante, maxJokerCount, timeLimit);
+
+
+  // 先にチップを差し引く（失敗したら部屋は作らない）
+  const fee = await deductRoomFee(userId, roomId, requiredChips);
+  if (!fee.success) {
+    console.error('[CustomRoom] deductRoomFee failed:', fee.error);
+    callback({ success: false, error: 'チップの更新に失敗しました。もう一度お試しください' });
+    return;
+  }
+
   
   rooms.set(roomId, {
     players: [{
@@ -64,10 +74,8 @@ async function handleCreateCustomRoom(socket, io, rooms, data, callback) {
     createdAt: Date.now()
   });
   
-  // チップ差し引き
-  await deductRoomFee(userId, roomId, requiredChips);
+ socket.join(roomId);
   
-  socket.join(roomId);
   socket.roomId = roomId;
   
   console.log(`[CustomRoom] Room created: ${roomId} (1/3)`);
