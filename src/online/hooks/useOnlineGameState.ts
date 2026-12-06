@@ -5,6 +5,7 @@
 import { useState, useEffect } from 'react';
 import { Socket } from 'socket.io-client';
 import { Card } from '../types/game';
+import { clearActiveRoom } from '../utils/activeRoom';
 
 
 
@@ -216,7 +217,7 @@ socket.on('cards_revealed', (data) => {
     winner: data.winner,
     roomConfig: data.roomConfig,
   });
-      localStorage.removeItem('kadoma_active_room');
+            clearActiveRoom();
   console.log('[useOnlineGameState] Removed roomId from localStorage');
     });
 
