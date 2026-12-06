@@ -33,11 +33,21 @@ async function handleCancelMatching(socket, io,rooms, data, callback) {
   
   // 差し引かれている場合のみ返金
   if (player.deducted && player.buyIn) {
-    await refundRoomFee(userId, targetRoomId, player.buyIn);
+    player.deducted = false; // 返金処理中の目印（二重返金の防止）
+    const refund = await refundRoomFee(userId, targetRoomId, player.buyIn);
+    if (!refund.success) {
+      player.deducted = true; // 失敗したので元に戻す（部屋に残して再試行できるように）
+      console.error('[Matching] refund failed:', refund.error);
+      callback({ success: false, error: '返金に失敗しました。もう一度お試しください' });
+      return;
+    }
   }
   
-  // プレイヤー削除
-  targetRoom.players.splice(playerIndex, 1);
+  // プレイヤー削除（await の間に位置がずれることがあるので、indexOf で探し直す）
+  const currentIndex = targetRoom.players.indexOf(player);
+  if (currentIndex !== -1) {
+    targetRoom.players.splice(currentIndex, 1);
+  }
   socket.leave(targetRoomId);
 
   // 部屋が空なら削除（Botタイマーもクリア）
