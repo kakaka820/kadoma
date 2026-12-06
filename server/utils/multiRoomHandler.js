@@ -57,6 +57,14 @@ async function handleMultiRoomJoin(socket, io, rooms, games, data, callback) {
       return;
     }
   }
+  
+  // 先にチップを差し引く（失敗したら部屋には入れない）
+  const fee = await deductRoomFee(userId, roomId, room.requiredChips);
+  if (!fee.success) {
+    console.error('[MultiRoom] deductRoomFee failed:', fee.error);
+    callback({ success: false, error: 'チップの更新に失敗しました。もう一度お試しください' });
+    return;
+  }
 
   // 空き部屋を探す or 新規作成
   let targetRoom = findAvailableRoom(rooms, roomId);
@@ -87,6 +95,8 @@ async function handleMultiRoomJoin(socket, io, rooms, games, data, callback) {
     deducted: true,
     buyIn: room.requiredChips
   });
+
+  socket.join(actualRoomId);
 
   // 通貨を差し引く
   await deductRoomFee(userId, actualRoomId, room.requiredChips);  
