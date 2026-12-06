@@ -47,7 +47,7 @@ async function handleMultiRoomJoin(socket, io, rooms, games, data, callback) {
   console.log(`[MultiRoom] Chip check passed!`);
 
   // 既に参加済みかチェック
-  for (const [id, room_] of rooms.entries()) {
+for (const [id, room_] of rooms.entries()) {
     const alreadyJoined = room_.players.some(p => p.userId === userId);
     if (alreadyJoined) {
       callback({ 
