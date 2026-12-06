@@ -24,6 +24,16 @@ async function performNextTurn(io, games, roomId, state, rooms, handleRoundEnd) 
 }
 
 /**
+ * performNextTurn を安全に呼ぶ（失敗してもログに残し、部屋に通知する）
+ */
+function runNextTurn(io, games, roomId, state, rooms, handleRoundEnd) {
+  performNextTurn(io, games, roomId, state, rooms, handleRoundEnd).catch((err) => {
+    console.error(`[roundHandler] performNextTurn failed (room: ${roomId}):`, err);
+    io.to(roomId).emit('error', { message: 'ゲーム進行中にエラーが発生しました' });
+  });
+}
+
+/**
  * ラウンド終了処理
  */
 function handleRoundEnd(io, games, roomId, gameState, rooms) {
@@ -58,10 +68,10 @@ function handleRoundEnd(io, games, roomId, gameState, rooms) {
   // 全員選択済みなら即座に次のラウンド開始
   if (updatedState.playerSelections.every(Boolean)) {
     console.log('[roundHandler] All players selected, starting next turn immediately');
-    performNextTurn(io, games, roomId, updatedState, rooms, handleRoundEnd);
+    runNextTurn(io, games, roomId, updatedState, rooms, handleRoundEnd);
   } else {
     setTimeout(() => {
-      performNextTurn(io, games, roomId, updatedState, rooms, handleRoundEnd);
+      runNextTurn(io, games, roomId, updatedState, rooms, handleRoundEnd);
     }, ROUND_RESULT_DISPLAY_MS);
   }
 }
