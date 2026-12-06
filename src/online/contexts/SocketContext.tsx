@@ -6,6 +6,7 @@
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { io, Socket } from 'socket.io-client';
+import { clearActiveRoom } from '../utils/activeRoom';
 
 
 interface SocketContextType {
@@ -94,8 +95,8 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
 
     //rejoin_failed イベント（reconnect_failed じゃない！）
     newSocket.on('rejoin_failed', (data) => {
-      console.log('[SocketContext] 復帰失敗:', data.message);
-      localStorage.removeItem('kadoma_active_room');
+            console.log('[SocketContext] 復帰失敗:', data.message);
+      clearActiveRoom();
       
       alert(`復帰できませんでした: ${data.message}\nホーム画面に戻ります`);
       
