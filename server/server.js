@@ -2,6 +2,15 @@
 // WebSocketサーバーの立ち上げ、イベントハンドラーの登録、サーバー起動
 
 require('dotenv').config();
+
+// 想定外の例外でサーバープロセスごと落ちるのを防ぐ（最後の砦）
+process.on('uncaughtException', (err) => {
+  console.error('[FATAL] uncaughtException:', err);
+});
+process.on('unhandledRejection', (reason) => {
+  console.error('[FATAL] unhandledRejection:', reason);
+});
+
 const express = require('express');
 const http = require('http');
 const socketIo = require('socket.io');
