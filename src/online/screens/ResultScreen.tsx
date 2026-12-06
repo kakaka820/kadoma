@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { useSocket } from '../contexts/SocketContext';
 import { useAuth } from '../contexts/AuthContext'; 
+import { clearActiveRoom } from '../utils/activeRoom';
 
 interface ResultScreenProps {
   playerIndex: number | null;
@@ -38,7 +39,7 @@ export function ResultScreen({
 
 //マウント時に localStorage を削除
   useEffect(() => {
-    localStorage.removeItem('kadoma_active_room');
+    clearActiveRoom();
     console.log('[ResultScreen] Removed roomId from localStorage');
   }, []);
 
