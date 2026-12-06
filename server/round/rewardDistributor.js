@@ -25,14 +25,25 @@ async function distributeChips(gameState) {
     }
     
     const profit = Math.max(0, score);
+    let success = true;
     
     if (profit > 0) {
-      await distributeGameReward(player.userId, gameState.roomId, profit);
+      try {
+        const reward = await distributeGameReward(player.userId, gameState.roomId, profit);
+        if (!reward.success) {
+          success = false;
+          console.error(`[Reward] 配布失敗 userId=${player.userId} profit=${profit}:`, reward.error);
+        }
+      } catch (err) {
+        success = false;
+        console.error(`[Reward] 配布で例外 userId=${player.userId} profit=${profit}:`, err);
+      }
     }
     
     results.push({
       userId: player.userId,
-      profit: profit
+      profit: profit,
+      success: success
     });
   }
   
