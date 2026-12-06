@@ -10,6 +10,37 @@ const {
   handleJoinCustomRoom 
 } = require('../utils/customRoomHandler');
 
+// 処理中のユーザー（同じユーザーの参加・キャンセルを同時に走らせない）
+const processingUsers = new Set();
+
+/**
+ * 参加・キャンセル系ハンドラーの共通ラッパー
+ * - 同じユーザーの二重実行を防ぐ
+ * - 例外が出ても callback を必ず返す
+ */
+function withUserLock(handler) {
+  return async (data, callback) => {
+    const cb = typeof callback === 'function' ? callback : () => {};
+    const userId = data?.userId;
+
+    if (!userId || processingUsers.has(userId)) {
+      cb({ success: false, error: '処理中です。少し待ってからお試しください' });
+      return;
+    }
+
+    processingUsers.add(userId);
+    try {
+      await handler(data, cb);
+    } catch (err) {
+      console.error('[RoomEvents] handler error:', err);
+      cb({ success: false, error: 'サーバーエラーが発生しました' });
+    } finally {
+      processingUsers.delete(userId);
+    }
+  };
+}
+
+
 
 function setupRoomEvents(socket, io, rooms, games) {
   // 通常ルーム参加
@@ -25,15 +56,15 @@ function setupRoomEvents(socket, io, rooms, games) {
   });
   
   // マルチルーム参加
-  socket.on('join_multi_room', async (data, callback) => {
+socket.on('join_multi_room', withUserLock(async (data, callback) => {
     await handleMultiRoomJoin(socket, io, rooms, games, data, callback);
-  });
+  }));
 
   
  // カスタム部屋作成
-  socket.on('create_custom_room', async (data, callback) => {
+socket.on('create_custom_room', withUserLock(async (data, callback) => {
     await handleCreateCustomRoom(socket, io, rooms, data, callback);
-  });
+  }));
   
   // カスタム部屋一覧取得
   socket.on('get_custom_rooms', (callback) => {
@@ -42,17 +73,17 @@ function setupRoomEvents(socket, io, rooms, games) {
 
   
   // カスタム部屋参加
-  socket.on('join_custom_room', async (data, callback) => {
+socket.on('join_custom_room', withUserLock(async (data, callback) => {
     await handleJoinCustomRoom(socket, io, rooms, games, data, callback);
-  });
+  }));
 
 
   
   // マッチングキャンセル
-  socket.on('cancel_matching', async (data, callback) => {
-    const { handleCancelMatching } = require('../utils/matchingUtils'); // ← 新規作成
+socket.on('cancel_matching', withUserLock(async (data, callback) => {
+    const { handleCancelMatching } = require('../utils/matchingUtils');
     await handleCancelMatching(socket, io, rooms, data, callback);
-  });
+  }));
 }
 
 module.exports = { setupRoomEvents };
