@@ -90,6 +90,20 @@ app.get('/api/server-time', (req, res) => {
   });
 });
 
+// 共通エラーハンドラー（必ずルート登録より後ろ・引数は4つ）
+// Express 5 は async ルートの例外もここに流れてくる
+app.use((err, req, res, next) => {
+  console.error('[Express] Unhandled error:', req.method, req.originalUrl, err);
+  if (res.headersSent) {
+    return next(err);
+  }
+  const status = err.status || err.statusCode || 500;
+  res.status(status).json({
+    success: false,
+    error: status >= 500 ? 'サーバーエラーが発生しました' : 'リクエストが正しくありません'
+  });
+});
+
 // httpサーバーの作成
 const server = http.createServer(app);
 
