@@ -3,6 +3,7 @@
 
 const { createBotPlayer, BOT_STRATEGIES, botAutoPlay } = require('./bot/botPlayer');
 const { RECONNECT_WAIT_TIME } = require('../shared/config');
+const { refundRoomFee } = require('./utils/currencyHelper');
 
 /**
  * プレイヤー切断時の処理（ゲーム中）
@@ -84,23 +85,62 @@ function handlePlayerDisconnect(io, rooms, games, socket) {
   userId: disconnectedPlayer.userId,
   disconnectedAt: Date.now()
 });
-    gameState.disconnectedPlayers[disconnectedPlayer.userId] = {
-      playerIndex,
-      originalName: disconnectedPlayer.name,
-      userId: disconnectedPlayer.userId,
-      disconnectedAt: Date.now(),
-      socketId: socket.id
-    };
+        if (disconnectedPlayer.userId) {
+      gameState.disconnectedPlayers[disconnectedPlayer.userId] = {
+        playerIndex,
+        originalName: disconnectedPlayer.name,
+        userId: disconnectedPlayer.userId,
+        buyIn: disconnectedPlayer.buyIn,
+        disconnectedAt: Date.now(),
+        socketId: socket.id
+      };
+    } else {
+      console.warn('[Disconnect] userId がないため復帰情報を保存しません');
+    }
 
   } else {
     // ゲーム前の切断
+    const leavingPlayer = room.players[playerIndex];
     room.players = room.players.filter(p => p.id !== socket.id);
     console.log(`[Disconnect] Player removed from waiting room (${room.players.length}/3)`);
 
+    // 差し引き済みなら返金する（ゲームが始まっていない場合のみ）
+    if (!gameState && leavingPlayer.deducted && leavingPlayer.buyIn) {
+      leavingPlayer.deducted = false; // 二重返金の防止
+      refundRoomFee(leavingPlayer.userId, socket.roomId, leavingPlayer.buyIn)
+        .then((result) => {
+          if (!result.success) {
+            console.error('[Disconnect] 返金失敗（要手動補填）:', {
+              userId: leavingPlayer.userId,
+              amount: leavingPlayer.buyIn,
+              error: result.error
+            });
+          }
+        })
+        .catch((err) => {
+          console.error('[Disconnect] 返金で例外（要手動補填）:', {
+            userId: leavingPlayer.userId,
+            amount: leavingPlayer.buyIn,
+            err
+          });
+        });
+    }
+
     if (room.players.length === 0) {
+      if (room.botTimer) {
+        clearTimeout(room.botTimer);
+        room.botTimer = null;
+      }
       rooms.delete(socket.roomId);
       games.delete(socket.roomId);
       console.log(`[Disconnect] Room ${socket.roomId} deleted`);
+    } else {
+      // 残っている人に最新の参加者を通知
+      io.to(socket.roomId).emit('room_update', {
+        roomId: socket.roomId,
+        players: room.players,
+        isFull: false
+      });
     }
   }
 }
