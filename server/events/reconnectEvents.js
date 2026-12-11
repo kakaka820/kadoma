@@ -80,11 +80,30 @@ function setupReconnectEvents(socket, io, rooms, games) {
       if (!gameState.disconnectedPlayers) continue;
       
       const info = gameState.disconnectedPlayers[userId];
-      if (info) {
+            if (info) {
         targetRoomId = gameRoomId;
         playerIndex = info.playerIndex;
         disconnectInfo = info;
         break;
+      }
+    }
+
+    // 切断検知より先に再接続した場合（まだ代理Botに切り替わっていない）は、
+    // 今そのユーザーが参加中のゲームを探して socket を差し替える
+    if (!targetRoomId) {
+      for (const [gameRoomId, gameState] of games.entries()) {
+        if (gameState.isGameOver) continue;
+        const idx = gameState.players.findIndex(p => !p.isBot && p.userId === userId);
+        if (idx !== -1) {
+          targetRoomId = gameRoomId;
+          playerIndex = idx;
+          disconnectInfo = {
+            playerIndex: idx,
+            originalName: gameState.players[idx].name,
+            buyIn: gameState.players[idx].buyIn
+          };
+          break;
+        }
       }
     }
     
@@ -109,7 +128,9 @@ function setupReconnectEvents(socket, io, rooms, games) {
     gameState.players[playerIndex] = restoredPlayer;
     const room = rooms.get(targetRoomId);
     if (room) room.players[playerIndex] = restoredPlayer; // rooms 側も戻す
-    delete gameState.disconnectedPlayers[userId];
+    if (gameState.disconnectedPlayers) {
+      delete gameState.disconnectedPlayers[userId];
+    }
     
     socket.join(targetRoomId);
     socket.roomId = targetRoomId; // 再度切断されたときに検知できるようにする
