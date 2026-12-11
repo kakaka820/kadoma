@@ -1,3 +1,6 @@
+// src/index.tsx
+import React from 'react';
+import ReactDOM from 'react-dom/client';
 import App from './App';
 import { ErrorBoundary } from './ErrorBoundary';
 import './index.css'; // CSSを使ってる場合
