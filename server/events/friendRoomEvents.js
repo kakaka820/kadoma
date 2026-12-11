@@ -20,13 +20,17 @@ function setupFriendRoomEvents(socket, io, rooms, games) {
   });
 
   // 切断時の処理（フレンド部屋関連のみ）
-  socket.on('disconnect', () => {
+    socket.on('disconnect', () => {
     // フレンド部屋から自動退出
-    for (const [roomId, room] of activeFriendRooms.entries()) {
-      const player = room.players.find(p => p.socketId === socket.id);
-      if (player) {
-        handleLeaveFriendRoom(io, socket, roomId);
+    try {
+      for (const [roomId, room] of [...activeFriendRooms.entries()]) {
+        const player = room.players.find(p => p.socketId === socket.id);
+        if (player) {
+          handleLeaveFriendRoom(io, socket, roomId);
+        }
       }
+    } catch (err) {
+      console.error('[FriendRoom] disconnect cleanup error:', err);
     }
     
     // 通常の切断処理

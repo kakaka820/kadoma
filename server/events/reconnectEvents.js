@@ -8,7 +8,9 @@ const { TURN_TIME_LIMIT } = require('../../shared/config');
 function setupReconnectEvents(socket, io, rooms, games) {
 
     //待機室復帰処理
-  socket.on('rejoin_waiting_room', ({ roomId, userId }) => {
+  socket.on('rejoin_waiting_room', (data) => {
+   try {
+    const { roomId, userId } = data || {};
     console.log(`[Reconnect] rejoin_waiting_room: ${userId} → ${roomId}`);
     
     const room = rooms.get(roomId);
@@ -49,14 +51,25 @@ function setupReconnectEvents(socket, io, rooms, games) {
       isFull: room.players.length === 3
     });
     
-    console.log(`[Reconnect] Player ${userId} rejoined waiting room`);
+       console.log(`[Reconnect] Player ${userId} rejoined waiting room`);
+   } catch (err) {
+    console.error('[Reconnect] rejoin_waiting_room error:', err);
+    socket.emit('rejoin_failed', { message: '復帰に失敗しました' });
+   }
   });
 
   
 
   // リロード後の復帰処理
-  socket.on('rejoin_game', ({ roomId, userId }) => {
+    socket.on('rejoin_game', (data) => {
+   try {
+    const { roomId, userId } = data || {};
     console.log(`[Reconnect] rejoin_game: ${userId} → ${roomId}`);
+
+    if (!userId) {
+      socket.emit('rejoin_failed', { message: 'プレイヤー情報が見つかりません' });
+      return;
+    }
     
     // userId で全ゲームから検索
     let targetRoomId = null;
@@ -85,17 +98,21 @@ function setupReconnectEvents(socket, io, rooms, games) {
     const gameState = games.get(targetRoomId);
     
     // 代理botを元のプレイヤーに戻す
-    const restoredPlayer = {
+        const restoredPlayer = {
       id: socket.id,
       name: disconnectInfo.originalName,
       userId: userId,
-      isBot: false
+      isBot: false,
+      buyIn: disconnectInfo.buyIn
     };
 
     gameState.players[playerIndex] = restoredPlayer;
+    const room = rooms.get(targetRoomId);
+    if (room) room.players[playerIndex] = restoredPlayer; // rooms 側も戻す
     delete gameState.disconnectedPlayers[userId];
     
     socket.join(targetRoomId);
+    socket.roomId = targetRoomId; // 再度切断されたときに検知できるようにする
 
     // タイマー残り時間を計算
     let timeRemaining = 0;
@@ -140,6 +157,10 @@ function setupReconnectEvents(socket, io, rooms, games) {
     if (gameState.playerSelections.every(Boolean)) {
       handleRoundEnd(io, games, targetRoomId, gameState, rooms);
     }
+   } catch (err) {
+    console.error('[Reconnect] rejoin_game error:', err);
+    socket.emit('rejoin_failed', { message: '復帰に失敗しました' });
+   }
   });
 }
 
