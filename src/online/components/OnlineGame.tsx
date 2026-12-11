@@ -161,24 +161,38 @@ useEffect(() => {
   if (!socket) return;
 
   //待機室復帰成功
-  socket.on('rejoin_waiting_success', (data) => {
+  const handleRejoinWaitingSuccess = (data: any) => {
     console.log('[OnlineGame] rejoin_waiting_success:', data);
     setIsInRoom(true);
     setScreen('waiting');
     
     // status を更新
     localStorage.setItem('kadoma_active_room_status', 'waiting');
-  });
+  };
 
-  socket.on('rejoin_success', (data) => {
-  console.log('[OnlineGame] rejoin_success - setting isInRoom to true');
-  console.log('[OnlineGame] rejoin_success data:', data);
-  setIsInRoom(true);
-  setScreen('playing');
-});
+  const handleRejoinSuccess = (data: any) => {
+    console.log('[OnlineGame] rejoin_success - setting isInRoom to true');
+    console.log('[OnlineGame] rejoin_success data:', data);
+    setIsInRoom(true);
+    setScreen('playing');
+  };
+
+  // 復帰に失敗したらホームへ戻す（ゲーム画面で固まらないように）
+  const handleRejoinFailed = () => {
+    console.log('[OnlineGame] rejoin_failed - returning home');
+    resetGameState();
+    setIsInRoom(false);
+    setScreen('home');
+  };
+
+  socket.on('rejoin_waiting_success', handleRejoinWaitingSuccess);
+  socket.on('rejoin_success', handleRejoinSuccess);
+  socket.on('rejoin_failed', handleRejoinFailed);
 
   return () => {
-    socket.off('rejoin_success');
+    socket.off('rejoin_waiting_success', handleRejoinWaitingSuccess);
+    socket.off('rejoin_success', handleRejoinSuccess);
+    socket.off('rejoin_failed', handleRejoinFailed);
   };
 }, [socket]);
 
