@@ -33,7 +33,7 @@ interface OnlineGameProps {
 }
 
 export function OnlineGame({ onSwitchToLocal }: OnlineGameProps) {
-  const { socket, isConnected } = useSocket();
+  const { socket, isConnected, showNotice } = useSocket();
   const { user } = useAuth();
   const [isInRoom, setIsInRoom] = useState(false);
   const [screen, setScreen] = useState<ScreenType>('home');
@@ -229,15 +229,15 @@ useEffect(() => {
         setIsInRoom(true);
         setScreen('waiting');
       } else {
-       if (response.shortage) {
-          alert(
-            `チップが不足しています！\n\n` +
-            `必要: ${response.required?.toLocaleString()} G\n` +
-            `現在: ${response.current?.toLocaleString()} G\n` +
-            `不足: ${response.shortage?.toLocaleString()} G`
+              if (response.shortage) {
+          showNotice(
+            `チップが不足しています（必要 ${response.required?.toLocaleString()} G` +
+            ` / 現在 ${response.current?.toLocaleString()} G` +
+            ` / 不足 ${response.shortage?.toLocaleString()} G）`,
+            7000
           );
         } else {
-          alert(response.error || 'マッチング失敗');
+          showNotice(response.error || 'マッチング失敗');
         }
         
         // ホーム画面に戻る
