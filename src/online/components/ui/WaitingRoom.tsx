@@ -11,7 +11,7 @@ interface WaitingRoomProps {
 }
 
 export function WaitingRoom({ onCancel }: WaitingRoomProps) {
-  const { socket } = useSocket();
+  const { socket, showNotice } = useSocket();
   const { user } = useAuth();
 
 
@@ -33,7 +33,7 @@ if (response.success) {
         }
       } else {
         console.error('[WaitingRoom] キャンセル失敗:', response.error);
-        alert(response.error || 'キャンセルに失敗しました');
+        showNotice(response.error || 'キャンセルに失敗しました');
       }
     });
   };
