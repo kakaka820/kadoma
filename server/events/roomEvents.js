@@ -44,15 +44,20 @@ function withUserLock(handler) {
 
 function setupRoomEvents(socket, io, rooms, games) {
   // 通常ルーム参加
-  socket.on('join_room', (data) => {
-    handleJoinRoom(
-      io, 
-      rooms, 
-      games, 
-      socket, 
-      data, 
-      (roomId, room) => startGame(io, games, roomId, room, rooms)
-    );
+    socket.on('join_room', (data) => {
+    try {
+      handleJoinRoom(
+        io, 
+        rooms, 
+        games, 
+        socket, 
+        data, 
+        (roomId, room) => startGame(io, games, roomId, room, rooms)
+      );
+    } catch (err) {
+      console.error('[RoomEvents] join_room error:', err);
+      socket.emit('error', { message: '部屋に参加できませんでした' });
+    }
   });
   
   // マルチルーム参加
@@ -67,8 +72,14 @@ socket.on('create_custom_room', withUserLock(async (data, callback) => {
   }));
   
   // カスタム部屋一覧取得
-  socket.on('get_custom_rooms', (callback) => {
-    handleGetCustomRooms(rooms, callback);
+    socket.on('get_custom_rooms', (callback) => {
+    if (typeof callback !== 'function') return;
+    try {
+      handleGetCustomRooms(rooms, callback);
+    } catch (err) {
+      console.error('[RoomEvents] get_custom_rooms error:', err);
+      callback({ success: false, error: 'サーバーエラーが発生しました', rooms: [] });
+    }
   });
 
   
