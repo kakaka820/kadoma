@@ -4,7 +4,7 @@
 
 
 
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { clearActiveRoom } from '../utils/activeRoom';
 
@@ -12,12 +12,14 @@ import { clearActiveRoom } from '../utils/activeRoom';
 interface SocketContextType {
   socket: Socket | null;
   isConnected: boolean;
+  showNotice: (message: string, durationMs?: number) => void;
 }
 
 
 const SocketContext = createContext<SocketContextType>({
   socket: null,
   isConnected: false,
+  showNotice: () => {},
 });
 
 interface SocketProviderProps {
@@ -34,16 +36,18 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // 画面上部に通知を出す（alert の代わり）。durationMs が 0 なら自動で消さない
+  const showNotice = useCallback((message: string, durationMs = 5000) => {
+    setNotice(message);
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = durationMs > 0
+      ? setTimeout(() => setNotice(null), durationMs)
+      : null;
+  }, []);
 
   useEffect(() => {
-    // 画面上部に通知を出す（alert の代わり）。durationMs が 0 なら自動で消さない
-    let noticeTimer: ReturnType<typeof setTimeout> | null = null;
-    const showNotice = (message: string, durationMs = 5000) => {
-      setNotice(message);
-      if (noticeTimer) clearTimeout(noticeTimer);
-      noticeTimer = durationMs > 0 ? setTimeout(() => setNotice(null), durationMs) : null;
-    };
-
     console.log('[SocketContext] 接続開始');
     const newSocket = io(SERVER_URL, {
       transports: ['websocket'],
@@ -128,13 +132,13 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
      // アプリ終了時のみ切断
     return () => {
       console.log('[SocketContext] クリーンアップ');
-      if (noticeTimer) clearTimeout(noticeTimer);
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
       newSocket.close();
     };
-  }, []);
+  }, [showNotice]);
 
   return (
-    <SocketContext.Provider value={{ socket, isConnected }}>
+    <SocketContext.Provider value={{ socket, isConnected, showNotice }}>
       {children}
       {notice && (
         <div
