@@ -10,13 +10,23 @@ const { handleDisconnect } = require('../roomManager');
 
 function setupFriendRoomEvents(socket, io, rooms, games) {
   // フレンド部屋参加
-  socket.on('join_friend_room', (data, callback) => {
-    handleJoinFriendRoom(io, socket, data, callback, games);
+    socket.on('join_friend_room', async (data, callback) => {
+    const cb = typeof callback === 'function' ? callback : () => {};
+    try {
+      await handleJoinFriendRoom(io, socket, data || {}, cb, games);
+    } catch (err) {
+      console.error('[FriendRoom] join error:', err);
+      cb({ success: false, error: 'サーバーエラーが発生しました' });
+    }
   });
 
   // フレンド部屋退出
   socket.on('leave_friend_room', (roomId) => {
-    handleLeaveFriendRoom(io, socket, roomId);
+    try {
+      handleLeaveFriendRoom(io, socket, roomId);
+    } catch (err) {
+      console.error('[FriendRoom] leave error:', err);
+    }
   });
 
   // 切断時の処理（フレンド部屋関連のみ）
