@@ -34,7 +34,7 @@ export function ResultScreen({
   isFriendBattle = false,
 }: ResultScreenProps) {
   const [isRematchClicked, setIsRematchClicked] = useState(false);
-  const { socket } = useSocket();
+  const { socket, showNotice } = useSocket();
   const { user } = useAuth();
 
 //マウント時に localStorage を削除
@@ -57,18 +57,18 @@ export function ResultScreen({
 
   const handleCancelMatching = () => {
     if (!socket || !user) return;
-    console.log('[WaitingRoom] Cancelling matching...');
+    console.log('[ResultScreen] Cancelling matching...');
     
     socket.emit('cancel_matching', { userId: user.id }, (response: any) => {
-      console.log('[WaitingRoom] cancel_matching response:', response);
+      console.log('[ResultScreen] cancel_matching response:', response);
 
 
 if (response.success) {
-        console.log('[WaitingRoom] マッチングキャンセル成功');
+        console.log('[ResultScreen] マッチングキャンセル成功');
         setIsRematchClicked(false);  // マッチング状態を解除
       } else {
         console.error('[ResultScreen] キャンセル失敗:', response.error);
-        alert(response.error || 'キャンセルに失敗しました');
+        showNotice(response.error || 'キャンセルに失敗しました');
       }
     });
   };
