@@ -1,6 +1,7 @@
 // src/online/screens/QuestScreen.tsx
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { useSocket } from '../contexts/SocketContext';
 
 interface Quest {
   id: string;
@@ -29,6 +30,7 @@ interface QuestResponse {
 
 export function QuestScreen({ onClose }: { onClose: () => void }) {
   const { user, updateCurrency } = useAuth();
+  const { showNotice } = useSocket();
   const [quests, setQuests] = useState<Quest[]>([]);
   const [loading, setLoading] = useState(true);
   const [claiming, setClaiming] = useState<string | null>(null);
@@ -128,11 +130,11 @@ const getResetTimeText = (category: string, nextReset: string | null): string =>
         setNotification(`${data.reward} チップを獲得しました！`);
         setTimeout(() => setNotification(null), 3000);
       } else {
-        alert(data.error || '報酬の受け取りに失敗しました');
+        showNotice(data.error || '報酬の受け取りに失敗しました');
       }
     } catch (error) {
       console.error('[QuestScreen] Error claiming reward:', error);
-      alert('エラーが発生しました');
+      showNotice('エラーが発生しました。通信状況を確認してください');
     } finally {
       setClaiming(null);
     }
