@@ -7,7 +7,7 @@ const { supabase } = require('../supabaseClient');
  * 引継ぎコードでログイン
  */
 async function loginWithTransferCode(transferCode) {
-  console.log('[認証] 引継ぎコードログイン:', transferCode);
+    console.log('[認証] 引継ぎコードログイン試行');
   
   const { data, error } = await supabase
     .from('users')
@@ -16,7 +16,7 @@ async function loginWithTransferCode(transferCode) {
     .single();
   
   if (error || !data) {
-    console.log('[認証] 引継ぎコード無効:', transferCode);
+        console.log('[認証] 引継ぎコード無効');
     return { success: false, error: '引継ぎコードが無効です' };
   }
   
